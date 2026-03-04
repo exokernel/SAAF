@@ -1,14 +1,14 @@
 {
 	"README": "See ./deploy/README.md for help!",
 
-	"functionName":     "helloWorld",
+	"functionName":     "hello-uwt",
 
 	"lambdaHandler": "lambda.Hello::handleRequest",
-	"lambdaRoleARN": "",
-	"lambdaSubnets": "",
-	"lambdaSecurityGroups": "",
+	"lambdaRoleARN": "arn:aws:iam::890488765569:role/service-role/hello-uwt-role-on0wbtdi",
+	"lambdaSubnets": "subnet-e5fbb0a9",
+	"lambdaSecurityGroups": "sg-5831112a",
 	"lambdaEnvironment": "Variables={EXAMPLEVAR1=VAL1,EXAMPLEVAR2=VAL2}",
-	"lambdaRuntime": "java11",
+	"lambdaRuntime": "java21",
 
 	"ibmHandler": "ibm.Hello",
 

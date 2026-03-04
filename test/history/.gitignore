@@ -1,1 +1,7 @@
 interactiveExperiment/*
+
+# Ignore non-CSV files
+*.json
+*.xlsx
+*.xls
+~$*
