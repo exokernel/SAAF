@@ -1,9 +1,6 @@
-/**
- * AWS Lambda entry point for nodejs_automerge_template.
- *
- * Uses an async handler from the start so that Phase 2 (automerge WASM
- * initialization) can be awaited without any refactoring.
- */
+// AWS Lambda entry point
+// Async handler required for automerge WASM initialization
 exports.handler = async (event, context) => {
-    return (require('./function'))(event, context);
+    const func = require('./function');
+    return func.handler(event, context);
 };

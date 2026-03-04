@@ -11,6 +11,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@automerge/automerge-repo": "^2.5.3",
     "uuid": "^8.3.2"
   }
 }
