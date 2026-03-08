@@ -1,43 +1,36 @@
 const Inspector = require('./Inspector');
+const fs = require('fs');
+
+// /tmp persists across warm Lambda invocations, same as the container UUID trick.
+const COUNTER_PATH = '/tmp/counter.automerge';
 
 exports.handler = async (event, context) => {
-    // SAAF inspector tracks cold starts, memory, CPU, and other platform telemetry
     const inspector = new Inspector();
     inspector.inspectAll();
 
-    // Dynamic import is required because @automerge/automerge-repo is an ESM-only
-    // package and cannot be loaded with require() from a CommonJS module.
-    // Dynamic import() works in both CommonJS and ESM contexts.
-    const { Repo } = await import('@automerge/automerge-repo');
+    // Use @automerge/automerge directly for a stable save/load API.
+    // This avoids automerge-repo's version-specific DocHandle async loading API
+    // while still using Automerge's full CRDT change history under the hood.
+    const A = await import('@automerge/automerge');
 
-    // Create an in-memory Repo with no network peers and no storage adapter.
-    // Without a storage adapter, documents exist only for the lifetime of this
-    // invocation. This is intentional for this proof-of-concept.
-    const repo = new Repo({
-        network: [],
-    });
+    let doc;
+    if (fs.existsSync(COUNTER_PATH)) {
+        // Warm instance: restore the persisted document from /tmp.
+        const bytes = new Uint8Array(fs.readFileSync(COUNTER_PATH));
+        doc = A.load(bytes);
+        doc = A.change(doc, d => { d.count += 1; });
+    } else {
+        // Cold start: create a fresh document and set the counter to 1.
+        doc = A.init();
+        doc = A.change(doc, d => { d.count = 1; });
+    }
 
-    // Create a new automerge document with a hardcoded initial state.
-    // In a real app this would be loaded from storage or received over the network.
-    const handle = repo.create({ count: 0 });
+    // Persist the full document (including change history) for the next warm invocation.
+    fs.writeFileSync(COUNTER_PATH, Buffer.from(A.save(doc)));
 
-    // Apply a change to the document using automerge's CRDT change tracking.
-    // Every call to handle.change() produces an immutable, mergeable change record.
-    handle.change(doc => {
-        doc.count += 1;
-    });
+    inspector.addAttribute("count", doc.count);
+    inspector.addAttribute("message", "Automerge echo: count=" + doc.count);
 
-    // Read back the current document state.
-    // No await needed here — the doc is synchronously available since we just
-    // created and changed it in the same invocation with no async storage involved.
-    const doc = handle.doc();
-    const count = doc.count;
-
-    // Add the automerge result to the SAAF response alongside platform telemetry
-    inspector.addAttribute("count", count);
-    inspector.addAttribute("message", "Automerge echo: count=" + count);
-
-    // Capture deltas (CPU, memory changes during execution) and return
     inspector.inspectAllDeltas();
     return inspector.finish();
 };
